@@ -4,8 +4,8 @@ import type { Database } from "./database.types";
 import { getSupabaseEnv, isSupabaseConfigured } from "./env";
 
 /**
- * Refreshes the Supabase auth session on incoming requests and syncs cookies.
- * Route protection for `/workspace` will be enabled once Authentication pages are added.
+ * Refreshes the Supabase auth session on incoming requests, syncs cookies,
+ * and enforces authentication on `/workspace` routes.
  */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -35,7 +35,32 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Refresh session if expired — required for Server Components.
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { pathname, search } = request.nextUrl;
+  const isWorkspaceRoute = pathname.startsWith("/workspace");
+  const isAuthRoute = pathname === "/login" || pathname === "/signup";
+
+  if (!user && isWorkspaceRoute) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.search = "";
+    loginUrl.searchParams.set("next", `${pathname}${search}`);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (user && isAuthRoute) {
+    const workspaceUrl = request.nextUrl.clone();
+    workspaceUrl.pathname = "/workspace/ceremonies";
+    workspaceUrl.search = "";
+    const redirectResponse = NextResponse.redirect(workspaceUrl);
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie);
+    });
+    return redirectResponse;
+  }
 
   return supabaseResponse;
 }

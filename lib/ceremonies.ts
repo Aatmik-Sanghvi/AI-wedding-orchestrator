@@ -1,5 +1,6 @@
 export interface WeddingProfile {
   coupleNames: string;
+  nicknames: string;
   city: string;
   dateRange: string;
   shortDateRange: string;
@@ -22,86 +23,22 @@ export interface Ceremony {
   reminderChannel: string;
 }
 
-export const INITIAL_WEDDING: WeddingProfile = {
-  coupleNames: "Aanya & Rohan",
-  city: "Jaipur, Rajasthan",
-  dateRange: "14–16 February 2027",
-  shortDateRange: "Jaipur · 14–16 Feb 2027",
-  hashtag: "#RoFoundHisAanya",
-  confirmedGuests: 184,
-  totalInvited: 240,
-  pendingRsvps: 56,
-  rsvpDueLabel: "Responses due 31 Jan",
+export const EMPTY_WEDDING: WeddingProfile = {
+  coupleNames: "",
+  nicknames: "",
+  city: "",
+  dateRange: "",
+  shortDateRange: "",
+  hashtag: "",
+  confirmedGuests: 0,
+  totalInvited: 0,
+  pendingRsvps: 0,
+  rsvpDueLabel: "",
 };
 
-export const INITIAL_CEREMONIES: Ceremony[] = [
-  {
-    id: "haldi",
-    name: "Haldi",
-    date: "2027-02-14",
-    startTime: "10:00",
-    endTime: "12:00",
-    venueName: "Courtyard, Samode Palace",
-    venueAddress: "Village Samode, Chomu, Jaipur, Rajasthan 303806",
-    isMuhurat: false,
-    reminderChannel: "WhatsApp + SMS · T−24h",
-  },
-  {
-    id: "mehendi",
-    name: "Mehendi",
-    date: "2027-02-14",
-    startTime: "16:00",
-    endTime: "19:00",
-    venueName: "Mughal Gardens",
-    venueAddress: "Samode Palace Grounds, Jaipur, Rajasthan 303806",
-    isMuhurat: false,
-    reminderChannel: "WhatsApp + SMS · T−24h",
-  },
-  {
-    id: "sangeet",
-    name: "Sangeet",
-    date: "2027-02-15",
-    startTime: "19:00",
-    endTime: "22:00",
-    venueName: "Sheesh Mahal",
-    venueAddress: "Samode Palace, Jaipur, Rajasthan 303806",
-    isMuhurat: false,
-    reminderChannel: "WhatsApp + SMS · T−24h",
-  },
-  {
-    id: "baraat",
-    name: "Baraat",
-    date: "2027-02-16",
-    startTime: "17:30",
-    endTime: "19:00",
-    venueName: "Palace entrance · Samode Palace",
-    venueAddress: "Village Samode, Chomu, Jaipur, Rajasthan 303806",
-    isMuhurat: false,
-    reminderChannel: "WhatsApp + SMS · T−24h",
-  },
-  {
-    id: "muhurat-pheras",
-    name: "Muhurat / Pheras",
-    date: "2027-02-16",
-    startTime: "19:30",
-    endTime: "21:00",
-    venueName: "Lotus Mandap · Samode Palace",
-    venueAddress: "Village Samode, Chomu, Jaipur, Rajasthan 303806",
-    isMuhurat: true,
-    reminderChannel: "Auspicious Muhurat",
-  },
-  {
-    id: "reception",
-    name: "Reception",
-    date: "2027-02-16",
-    startTime: "21:30",
-    endTime: "23:30",
-    venueName: "Royal Ballroom · Samode Palace",
-    venueAddress: "Village Samode, Chomu, Jaipur, Rajasthan 303806",
-    isMuhurat: false,
-    reminderChannel: "WhatsApp + SMS · T−24h",
-  },
-];
+export function isWeddingProfileConfigured(wedding: WeddingProfile): boolean {
+  return Boolean(wedding.coupleNames.trim());
+}
 
 export const CEREMONY_PRESETS = [
   "Haldi",
@@ -203,6 +140,17 @@ export function formatShortDate(dateIso: string): string {
   });
 }
 
+export function formatShortDateWithYear(dateIso: string): string {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  const dateObj = new Date(Date.UTC(y, m - 1, d));
+  return dateObj.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function getPreviousDayShortDate(dateIso: string): string {
   const [y, m, d] = dateIso.split("-").map(Number);
   const dateObj = new Date(Date.UTC(y, m - 1, d - 1));
@@ -211,6 +159,37 @@ export function getPreviousDayShortDate(dateIso: string): string {
     month: "short",
     timeZone: "UTC",
   });
+}
+
+export function computeMuhuratCountdown(
+  dateIso: string,
+  startTime: string,
+  nowMs: number = Date.now()
+): string {
+  if (!dateIso || !startTime) return "Set Muhurat";
+  const target = new Date(`${dateIso}T${startTime}:00+05:30`);
+  const diffMs = target.getTime() - nowMs;
+  if (Number.isNaN(diffMs)) return "Set Muhurat";
+  if (diffMs <= 0) return "Celebration time";
+
+  const totalMinutes = Math.floor(diffMs / 60000);
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const mins = totalMinutes % 60;
+
+  return `${days} ${days === 1 ? "day" : "days"}  ${String(hours).padStart(
+    2,
+    "0"
+  )}h  ${String(mins).padStart(2, "0")}m`;
+}
+
+export function deriveDateRangeFromCeremonies(ceremonies: Ceremony[]): string {
+  if (ceremonies.length === 0) return "";
+  const sorted = sortCeremoniesChronologically(ceremonies);
+  const first = sorted[0].date;
+  const last = sorted[sorted.length - 1].date;
+  if (first === last) return formatShortDateWithYear(first);
+  return `${formatShortDate(first)} – ${formatShortDateWithYear(last)}`;
 }
 
 export function sortCeremoniesChronologically(ceremonies: Ceremony[]): Ceremony[] {

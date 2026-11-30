@@ -41,6 +41,7 @@ export function CeremonyTimeline({
 
         <div className="flex flex-wrap items-center gap-3">
           <div
+            data-tour="ceremonies-view-toggle"
             role="group"
             aria-label="Schedule view mode"
             className="flex items-center gap-1.5"
@@ -70,6 +71,7 @@ export function CeremonyTimeline({
           </div>
 
           <button
+            data-tour="ceremonies-add-button"
             type="button"
             onClick={onAddCeremony}
             className="inline-flex cursor-pointer items-center justify-center rounded-[8px] bg-primary px-4 py-2.5 text-[14px] font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -80,7 +82,10 @@ export function CeremonyTimeline({
       </div>
 
       {ceremonies.length === 0 ? (
-        <div className="flex flex-col items-start gap-4 rounded-[14px] bg-card p-6 sm:max-w-md">
+        <div
+          data-tour="ceremonies-timeline-area"
+          className="flex flex-col items-start gap-4 rounded-[14px] bg-card p-6 sm:max-w-md"
+        >
           <span className="inline-flex items-center rounded-[7px] bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
             Empty / First visit
           </span>
@@ -106,11 +111,11 @@ export function CeremonyTimeline({
           </p>
         </div>
       ) : viewMode === "timeline" ? (
-        <div className="flex flex-col gap-6">
+        <div data-tour="ceremonies-timeline-area" className="flex flex-col gap-6">
           {groups.map((group) => {
-            const isMultiCeremonyDay = group.items.length > 1;
+            const isDenseDay = group.items.length > 2;
             const dayHeading =
-              group.items.length > 2
+              isDenseDay
                 ? `${group.heading} · ${group.items.length} ceremonies`
                 : group.heading;
 
@@ -137,7 +142,7 @@ export function CeremonyTimeline({
                         }`}
                       >
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-                          {isMultiCeremonyDay && ceremony.date === "2027-02-16" ? (
+                          {isDenseDay ? (
                             <div className="flex min-w-[128px] flex-col gap-1 px-1">
                               <span
                                 className={`text-[16px] font-semibold tabular-nums ${
@@ -180,7 +185,7 @@ export function CeremonyTimeline({
                               {ceremony.name}
                             </h3>
                             <p className="text-[13px] font-normal text-muted-foreground tabular-nums">
-                              {isMultiCeremonyDay && ceremony.date === "2027-02-16"
+                              {isDenseDay
                                 ? ceremony.venueName
                                 : `${timeRange}  ·  ${ceremony.venueName}`}
                             </p>
@@ -224,7 +229,10 @@ export function CeremonyTimeline({
           })}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div
+          data-tour="ceremonies-timeline-area"
+          className="grid grid-cols-1 gap-4 md:grid-cols-3"
+        >
           {groups.map((group) => (
             <div
               key={group.date}

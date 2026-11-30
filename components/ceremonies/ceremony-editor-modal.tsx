@@ -48,17 +48,18 @@ export function CeremonyEditorModal({
     initialCeremony?.name ??
       (defaultIsMuhurat ? "Muhurat / Pheras" : "Sangeet")
   );
-  const [date, setDate] = useState(initialCeremony?.date ?? "2027-02-16");
+  const [date, setDate] = useState(
+    initialCeremony?.date ?? existingCeremonies[0]?.date ?? ""
+  );
   const [startTime, setStartTime] = useState(
-    initialCeremony?.startTime ?? "19:00"
+    initialCeremony?.startTime ?? "18:00"
   );
   const [endTime, setEndTime] = useState(initialCeremony?.endTime ?? "20:00");
   const [venueName, setVenueName] = useState(
-    initialCeremony?.venueName ?? "Lotus Mandap, Samode Palace"
+    initialCeremony?.venueName ?? ""
   );
   const [venueAddress, setVenueAddress] = useState(
-    initialCeremony?.venueAddress ??
-      "Village Samode, Chomu, Jaipur, Rajasthan 303806"
+    initialCeremony?.venueAddress ?? ""
   );
   const [isMuhurat, setIsMuhurat] = useState(
     initialCeremony?.isMuhurat ?? defaultIsMuhurat
@@ -70,13 +71,11 @@ export function CeremonyEditorModal({
     name:
       initialCeremony?.name ??
       (defaultIsMuhurat ? "Muhurat / Pheras" : "Sangeet"),
-    date: initialCeremony?.date ?? "2027-02-16",
-    startTime: initialCeremony?.startTime ?? "19:00",
+    date: initialCeremony?.date ?? existingCeremonies[0]?.date ?? "",
+    startTime: initialCeremony?.startTime ?? "18:00",
     endTime: initialCeremony?.endTime ?? "20:00",
-    venueName: initialCeremony?.venueName ?? "Lotus Mandap, Samode Palace",
-    venueAddress:
-      initialCeremony?.venueAddress ??
-      "Village Samode, Chomu, Jaipur, Rajasthan 303806",
+    venueName: initialCeremony?.venueName ?? "",
+    venueAddress: initialCeremony?.venueAddress ?? "",
     isMuhurat: initialCeremony?.isMuhurat ?? defaultIsMuhurat,
   });
 
@@ -317,11 +316,12 @@ export function CeremonyEditorModal({
               id="ceremony-venue"
               type="text"
               value={venueName}
+              placeholder="e.g., Lotus Mandap or Main Lawn"
               onChange={(e) => {
                 setVenueName(e.target.value);
                 setErrorMsg(null);
               }}
-              className="mt-1.5 h-11 w-full rounded-[8px] bg-background px-3 text-[14px] text-foreground focus:outline-2 focus:outline-ring"
+              className="mt-1.5 h-11 w-full rounded-[8px] bg-background px-3 text-[14px] text-foreground placeholder:text-muted-foreground/70 focus:outline-2 focus:outline-ring"
             />
           </div>
 
@@ -336,11 +336,12 @@ export function CeremonyEditorModal({
               id="ceremony-address"
               type="text"
               value={venueAddress}
+              placeholder="Street, city, and pin code for guests"
               onChange={(e) => {
                 setVenueAddress(e.target.value);
                 setErrorMsg(null);
               }}
-              className="mt-1.5 h-11 w-full rounded-[8px] bg-background px-3 text-[14px] text-foreground focus:outline-2 focus:outline-ring"
+              className="mt-1.5 h-11 w-full rounded-[8px] bg-background px-3 text-[14px] text-foreground placeholder:text-muted-foreground/70 focus:outline-2 focus:outline-ring"
             />
           </div>
 

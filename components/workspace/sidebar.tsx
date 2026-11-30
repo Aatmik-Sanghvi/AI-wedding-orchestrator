@@ -2,10 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { Menu, X } from "lucide-react";
-import { INITIAL_WEDDING } from "@/lib/ceremonies";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { LogOut, Menu, X } from "lucide-react";
+import type { User } from "@supabase/supabase-js";
+import { deriveDateRangeFromCeremonies } from "@/lib/ceremonies";
+import { useWorkspaceData } from "@/lib/workspace-store";
+import { createClient } from "@/lib/supabase/client";
 
 const WORKSPACE_NAV_ITEMS = [
   {
@@ -40,8 +43,27 @@ const WORKSPACE_NAV_ITEMS = [
   },
 ];
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarContent({
+  onNavigate,
+  user,
+  isSigningOut,
+  onSignOut,
+  weddingTitle,
+  weddingSubtitle,
+}: {
+  onNavigate?: () => void;
+  user: User | null;
+  isSigningOut: boolean;
+  onSignOut: () => void;
+  weddingTitle: string;
+  weddingSubtitle: string;
+}) {
   const pathname = usePathname();
+  const userName =
+    (user?.user_metadata?.full_name as string | undefined) ||
+    (user?.user_metadata?.name as string | undefined) ||
+    user?.email ||
+    null;
 
   return (
     <div className="flex h-full flex-col justify-between px-4 py-7">
@@ -68,10 +90,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
         <div className="rounded-[10px] bg-background p-4">
           <p className="text-[15px] font-semibold leading-snug text-foreground">
-            {INITIAL_WEDDING.coupleNames}
+            {weddingTitle}
           </p>
           <p className="mt-1 text-[12px] font-normal text-muted-foreground tabular-nums">
-            {INITIAL_WEDDING.shortDateRange}
+            {weddingSubtitle}
           </p>
         </div>
 
@@ -137,17 +159,39 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </Link>
         </div>
 
-        <div className="px-2">
-          <p className="text-[11px] font-medium text-muted-foreground">
-            Aanya &amp; Rohan&apos;s Wedding
-          </p>
-          <Link
-            href="/workspace/ceremonies"
-            onClick={onNavigate}
-            className="mt-1.5 block text-[13px] font-normal text-primary transition-opacity hover:opacity-80"
-          >
-            Workspace settings
-          </Link>
+        <div className="flex flex-col gap-3 border-t border-border/70 px-2 pt-4">
+          {userName && (
+            <div className="flex flex-col gap-0.5">
+              <p className="truncate text-[13px] font-semibold text-foreground">
+                {userName}
+              </p>
+              {user?.email && userName !== user.email && (
+                <p className="truncate text-[11px] text-muted-foreground">
+                  {user.email}
+                </p>
+              )}
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              href="/workspace/ceremonies"
+              onClick={onNavigate}
+              className="text-[12px] font-normal text-primary transition-opacity hover:opacity-80"
+            >
+              Workspace settings
+            </Link>
+            {user && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                disabled={isSigningOut}
+                className="inline-flex items-center gap-1.5 rounded-[8px] px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-primary disabled:opacity-50"
+              >
+                <LogOut className="size-3.5" />
+                <span>{isSigningOut ? "Signing out…" : "Sign out"}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -155,7 +199,54 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function WorkspaceSidebar() {
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const { wedding, ceremonies } = useWorkspaceData();
+
+  const weddingTitle = wedding.coupleNames.trim() || "Your Wedding";
+  const derivedDates =
+    wedding.shortDateRange.trim() ||
+    wedding.dateRange.trim() ||
+    deriveDateRangeFromCeremonies(ceremonies);
+  const weddingSubtitle =
+    wedding.city.trim() && derivedDates
+      ? `${wedding.city.trim()} · ${derivedDates}`
+      : wedding.city.trim() || derivedDates || "Set up couple & dates in 01";
+
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (active) setUser(data.user ?? null);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setUser(session?.user ?? null);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  async function handleSignOut() {
+    setIsSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      setMobileOpen(false);
+      router.push("/login");
+      router.refresh();
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
 
   return (
     <>
@@ -185,13 +276,26 @@ export function WorkspaceSidebar() {
 
       {mobileOpen && (
         <div className="border-b border-border bg-card lg:hidden">
-          <SidebarContent onNavigate={() => setMobileOpen(false)} />
+          <SidebarContent
+            onNavigate={() => setMobileOpen(false)}
+            user={user}
+            isSigningOut={isSigningOut}
+            onSignOut={handleSignOut}
+            weddingTitle={weddingTitle}
+            weddingSubtitle={weddingSubtitle}
+          />
         </div>
       )}
 
       <aside className="hidden w-[236px] shrink-0 border-r border-border/60 bg-sidebar lg:block">
         <div className="sticky top-0 h-screen overflow-y-auto">
-          <SidebarContent />
+          <SidebarContent
+            user={user}
+            isSigningOut={isSigningOut}
+            onSignOut={handleSignOut}
+            weddingTitle={weddingTitle}
+            weddingSubtitle={weddingSubtitle}
+          />
         </div>
       </aside>
     </>
