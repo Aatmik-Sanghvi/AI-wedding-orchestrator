@@ -3,28 +3,58 @@
 import { useRef, useState } from "react";
 import { GuestKpiBar } from "@/components/guests/guest-kpi-bar";
 import { GuestModal } from "@/components/guests/guest-modal";
+import { GuestSideSelector } from "@/components/guests/guest-side-selector";
 import { GuestTable } from "@/components/guests/guest-table";
+import { GuestsTour } from "@/components/guests/guests-tour";
 import { GuestsPageHeader } from "@/components/guests/page-header";
 import {
   Guest,
-  GuestSide,
-  INITIAL_GUESTS,
   downloadSampleGuestCsv,
+  getGuestSideTitle,
   isValidWhatsAppPhone,
   parseGuestCsv,
 } from "@/lib/guests";
+import { useGuideSeen, useWorkspaceData } from "@/lib/workspace-store";
+
+const TOUR_SEEN_KEY = "vows_tour_seen_guests_v1";
 
 export default function GuestsPage() {
   const csvInputRef = useRef<HTMLInputElement>(null);
-  const [guests, setGuests] = useState<Guest[]>(INITIAL_GUESTS);
-  const [activeSide, setActiveSide] = useState<GuestSide>("bride");
+  const {
+    wedding,
+    ceremonies,
+    guests,
+    guestSide,
+    dbError,
+    setGuestSide,
+    saveGuest,
+    importGuests,
+    markWhatsappSent,
+    deleteGuest,
+  } = useWorkspaceData();
+  const [tourSeen, markTourSeen] = useGuideSeen(TOUR_SEEN_KEY);
+  const [tourManualOverride, setTourManualOverride] = useState<boolean | null>(
+    null
+  );
+
   const [modalOpen, setModalOpen] = useState(false);
   const [editingGuest, setEditingGuest] = useState<Guest | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
-  const brideGuests = guests.filter((g) => g.side === "bride");
-  const groomGuests = guests.filter((g) => g.side === "groom");
-  const activeGuests = activeSide === "bride" ? brideGuests : groomGuests;
+  const tourOpen = tourManualOverride ?? !tourSeen;
+
+  function handleCloseTour() {
+    setTourManualOverride(false);
+    markTourSeen();
+  }
+
+  function handleStartTour() {
+    setTourManualOverride(true);
+  }
+
+  const activeGuests = guestSide
+    ? guests.filter((g) => g.side === guestSide)
+    : [];
 
   function handleOpenAdd() {
     setEditingGuest(null);
@@ -37,187 +67,201 @@ export default function GuestsPage() {
   }
 
   function handleSaveGuest(saved: Guest) {
-    setGuests((prev) => {
-      const exists = prev.some((g) => g.id === saved.id);
-      return exists
-        ? prev.map((g) => (g.id === saved.id ? saved : g))
-        : [saved, ...prev];
-    });
+    void saveGuest(saved);
   }
 
   async function handleCsvUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !guestSide) return;
     const text = await file.text();
-    const parsed = parseGuestCsv(text, activeSide);
-    if (parsed.length > 0) {
-      const invalidCount = parsed.filter(
+    const { imported, duplicateCount } = parseGuestCsv(
+      text,
+      guestSide,
+      activeGuests
+    );
+
+    if (imported.length > 0) {
+      const invalidCount = imported.filter(
         (g) => !isValidWhatsAppPhone(g.phone)
       ).length;
-      setGuests((prev) => [...parsed, ...prev]);
+      await importGuests(imported);
+
+      const parts = [
+        `Imported ${imported.length} ${
+          imported.length === 1 ? "guest" : "guests"
+        } into ${getGuestSideTitle(guestSide)}`,
+      ];
+      if (duplicateCount > 0) {
+        parts.push(
+          `${duplicateCount} duplicate ${
+            duplicateCount === 1 ? "number" : "numbers"
+          } skipped`
+        );
+      }
+      if (invalidCount > 0) {
+        parts.push(
+          `${invalidCount} ${
+            invalidCount === 1 ? "row needs" : "rows need"
+          } country code 91 before sending WhatsApp RSVPs`
+        );
+      }
+      setStatusBanner(`${parts.join(". ")}.`);
+    } else if (duplicateCount > 0) {
       setStatusBanner(
-        invalidCount > 0
-          ? `Imported ${parsed.length} guests. ${invalidCount} ${
-              invalidCount === 1 ? "row needs" : "rows need"
-            } a country code (+91) before sending WhatsApp RSVPs.`
-          : `${parsed.length} guests imported into ${
-              activeSide === "bride" ? "Bride's" : "Groom's"
-            } Guest List.`
+        `No new guests imported — ${duplicateCount} duplicate phone ${
+          duplicateCount === 1 ? "number was" : "numbers were"
+        } skipped.`
       );
     }
     e.target.value = "";
   }
 
   function handleTriggerRsvpBlast() {
-    const validCount = activeGuests.filter((g) =>
+    if (!guestSide) return;
+    const validGuests = activeGuests.filter((g) =>
       isValidWhatsAppPhone(g.phone)
-    ).length;
+    );
+    const validCount = validGuests.length;
     const skippedCount = activeGuests.length - validCount;
 
-    setGuests((prev) =>
-      prev.map((g) =>
-        g.side === activeSide && isValidWhatsAppPhone(g.phone)
-          ? { ...g, lastWhatsappSent: "Just now (T-7d)" }
-          : g
-      )
+    void markWhatsappSent(
+      validGuests.map((g) => g.id),
+      "Just now (T-7d)"
     );
 
+    const listTitle = getGuestSideTitle(guestSide);
     setStatusBanner(
       skippedCount > 0
-        ? `Sent T-7d WhatsApp RSVP to ${validCount} guests in ${
-            activeSide === "bride" ? "Bride's" : "Groom's"
-          } list (${skippedCount} skipped due to missing country code).`
-        : `Sent T-7d WhatsApp RSVP to all ${validCount} guests in ${
-            activeSide === "bride" ? "Bride's" : "Groom's"
-          } list.`
+        ? `Sent T-7d WhatsApp RSVP to ${validCount} guests in ${listTitle} (${skippedCount} skipped due to missing country code).`
+        : `Sent T-7d WhatsApp RSVP to all ${validCount} guests in ${listTitle}.`
     );
   }
 
   return (
     <div className="mx-auto flex w-full max-w-[1132px] flex-col gap-5">
-      <GuestsPageHeader />
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-        <div
-          role="tablist"
-          aria-label="Individual guest lists"
-          className="grid w-full grid-cols-2 items-center gap-1.5 rounded-full border border-border bg-card p-1 sm:inline-flex sm:w-auto"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSide === "bride"}
-            onClick={() => {
-              setActiveSide("bride");
-              setStatusBanner(null);
-            }}
-            className={`cursor-pointer rounded-full px-3 py-2 text-[12px] font-medium tabular-nums transition-colors sm:px-4 sm:text-[13px] ${
-              activeSide === "bride"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-primary"
-            }`}
-          >
-            Bride&apos;s Guest List ({brideGuests.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSide === "groom"}
-            onClick={() => {
-              setActiveSide("groom");
-              setStatusBanner(null);
-            }}
-            className={`cursor-pointer rounded-full px-3 py-2 text-[12px] font-medium tabular-nums transition-colors sm:px-4 sm:text-[13px] ${
-              activeSide === "groom"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-primary"
-            }`}
-          >
-            Groom&apos;s Guest List ({groomGuests.length})
-          </button>
-        </div>
-
-        <p className="text-[12px] font-medium text-primary-muted">
-          Invitations &amp; WhatsApp RSVPs are managed and sent per individual
-          guest list.
-        </p>
-      </div>
-
-      <GuestKpiBar side={activeSide} guests={activeGuests} />
-
-      <div className="flex flex-col gap-4 rounded-[14px] border border-border bg-card px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            ref={csvInputRef}
-            type="file"
-            accept=".csv,.txt"
-            onChange={handleCsvUpload}
-            className="hidden"
-          />
-          <button
-            type="button"
-            onClick={() => csvInputRef.current?.click()}
-            className="cursor-pointer rounded-full border border-border-strong bg-background px-4 py-2.5 text-[12px] font-medium text-foreground transition-colors hover:bg-secondary/50"
-          >
-            ↑ Upload CSV ({activeSide === "bride" ? "Bride's" : "Groom's"} List)
-          </button>
-
-          <button
-            type="button"
-            onClick={handleOpenAdd}
-            className="cursor-pointer rounded-full border border-border-strong bg-secondary px-4 py-2.5 text-[12px] font-medium text-primary transition-colors hover:bg-secondary/80"
-          >
-            + Add Guest
-          </button>
-
-          <button
-            type="button"
-            onClick={downloadSampleGuestCsv}
-            className="cursor-pointer text-[12px] font-medium text-primary-muted transition-opacity hover:opacity-80"
-          >
-            Download sample CSV
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleTriggerRsvpBlast}
-          className="w-full cursor-pointer rounded-full bg-success-foreground px-5 py-2.5 text-center text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 lg:w-auto"
-        >
-          Trigger T-7d WhatsApp RSVP Blast (Sandbox)
-        </button>
-      </div>
-
-      {statusBanner && (
-        <div className="flex items-center justify-between gap-3 rounded-[12px] border border-border bg-success px-4 py-3 text-[13px] font-medium text-success-foreground">
-          <span>{statusBanner}</span>
-          <button
-            type="button"
-            onClick={() => setStatusBanner(null)}
-            className="cursor-pointer text-[12px] font-semibold underline"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      <GuestTable
-        side={activeSide}
-        guests={activeGuests}
-        onAddFirstGuest={handleOpenAdd}
-        onEditGuest={handleOpenEdit}
+      <GuestsPageHeader
+        side={guestSide}
+        tourOpen={tourOpen}
+        onStartTour={handleStartTour}
+        onSwitchSide={
+          guestSide
+            ? () => {
+                setGuestSide(guestSide === "bride" ? "groom" : "bride");
+                setStatusBanner(null);
+              }
+            : undefined
+        }
       />
 
-      {modalOpen && (
-        <GuestModal
-          key={editingGuest?.id ?? `new-${activeSide}`}
-          open={modalOpen}
-          side={activeSide}
-          initialGuest={editingGuest}
-          onClose={() => setModalOpen(false)}
-          onSave={handleSaveGuest}
-        />
+      {dbError && (
+        <div
+          role="alert"
+          className="rounded-[12px] border border-destructive/30 bg-destructive/10 px-4 py-3 text-[13px] font-medium text-destructive"
+        >
+          Database sync notice: {dbError}
+        </div>
       )}
+
+      {!guestSide ? (
+        <GuestSideSelector
+          onSelectSide={(side) => {
+            setGuestSide(side);
+            setStatusBanner(null);
+          }}
+        />
+      ) : (
+        <>
+          <GuestKpiBar side={guestSide} guests={activeGuests} />
+
+          <div className="flex flex-col gap-4 rounded-[14px] border border-border bg-card px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+            <div
+              data-tour="guests-actions-bar"
+              className="flex flex-wrap items-center gap-3"
+            >
+              <input
+                ref={csvInputRef}
+                type="file"
+                accept=".csv,.txt"
+                onChange={handleCsvUpload}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => csvInputRef.current?.click()}
+                className="cursor-pointer rounded-full border border-border-strong bg-background px-4 py-2.5 text-[12px] font-medium text-foreground transition-colors hover:bg-secondary/50"
+              >
+                ↑ Upload CSV ({guestSide === "bride" ? "Bride's" : "Groom's"}{" "}
+                List)
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenAdd}
+                className="cursor-pointer rounded-full border border-border-strong bg-secondary px-4 py-2.5 text-[12px] font-medium text-primary transition-colors hover:bg-secondary/80"
+              >
+                + Add Guest
+              </button>
+
+              <button
+                type="button"
+                onClick={downloadSampleGuestCsv}
+                className="cursor-pointer text-[12px] font-medium text-primary-muted transition-opacity hover:opacity-80"
+              >
+                Download sample CSV
+              </button>
+            </div>
+
+            {/* <button
+              type="button"
+              data-tour="guests-rsvp-blast"
+              onClick={handleTriggerRsvpBlast}
+              disabled={activeGuests.length === 0}
+              className="w-full cursor-pointer rounded-full bg-success-foreground px-5 py-2.5 text-center text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 lg:w-auto"
+            >
+              Trigger T-7d WhatsApp RSVP Blast (Sandbox)
+            </button> */}
+          </div>
+
+          {statusBanner && (
+            <div className="flex items-center justify-between gap-3 rounded-[12px] border border-border bg-success px-4 py-3 text-[13px] font-medium text-success-foreground">
+              <span>{statusBanner}</span>
+              <button
+                type="button"
+                onClick={() => setStatusBanner(null)}
+                className="cursor-pointer text-[12px] font-semibold underline"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          <GuestTable
+            side={guestSide}
+            guests={activeGuests}
+            ceremonies={ceremonies}
+            weddingName={wedding.coupleNames}
+            onAddFirstGuest={handleOpenAdd}
+            onEditGuest={handleOpenEdit}
+            onDeleteGuest={(id) => void deleteGuest(id)}
+            onShareWhatsApp={(guest) =>
+              void markWhatsappSent([guest.id], "Shared on WhatsApp")
+            }
+          />
+
+          {modalOpen && (
+            <GuestModal
+              key={editingGuest?.id ?? `new-${guestSide}`}
+              open={modalOpen}
+              side={guestSide}
+              initialGuest={editingGuest}
+              onClose={() => setModalOpen(false)}
+              onSave={handleSaveGuest}
+            />
+          )}
+        </>
+      )}
+
+      <GuestsTour open={tourOpen} onClose={handleCloseTour} />
     </div>
   );
 }

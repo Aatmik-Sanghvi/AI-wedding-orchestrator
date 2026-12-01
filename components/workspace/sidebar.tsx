@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { LogOut, Menu, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, LogOut, Menu, X } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { deriveDateRangeFromCeremonies } from "@/lib/ceremonies";
 import { useWorkspaceData } from "@/lib/workspace-store";
@@ -59,11 +59,34 @@ function SidebarContent({
   weddingSubtitle: string;
 }) {
   const pathname = usePathname();
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const userName =
     (user?.user_metadata?.full_name as string | undefined) ||
     (user?.user_metadata?.name as string | undefined) ||
     user?.email ||
     null;
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    function handlePointerDown(e: MouseEvent) {
+      if (
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(e.target as Node)
+      ) {
+        setAccountMenuOpen(false);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setAccountMenuOpen(false);
+    }
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [accountMenuOpen]);
 
   return (
     <div className="flex h-full flex-col justify-between px-4 py-7">
@@ -133,6 +156,11 @@ function SidebarContent({
                     {item.number}
                   </span>
                   <span className="truncate">{item.label}</span>
+                  {item.number === "05" && (
+                    <span className="ml-auto rounded-full bg-muhurat px-2 py-0.5 text-[10px] font-medium text-muhurat-foreground">
+                      Soon
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -141,7 +169,7 @@ function SidebarContent({
       </div>
 
       <div className="flex flex-col gap-6 pt-8">
-        <div className="flex flex-col gap-3 rounded-[12px] bg-background p-4">
+        {/* <div className="flex flex-col gap-3 rounded-[12px] bg-background p-4">
           <div className="flex flex-col gap-1.5">
             <p className="text-[14px] font-semibold leading-snug text-primary">
               One link. All your guests.
@@ -157,42 +185,60 @@ function SidebarContent({
           >
             View guest page ↗
           </Link>
-        </div>
+        </div> */}
 
-        <div className="flex flex-col gap-3 border-t border-border/70 px-2 pt-4">
-          {userName && (
-            <div className="flex flex-col gap-0.5">
-              <p className="truncate text-[13px] font-semibold text-foreground">
-                {userName}
-              </p>
-              {user?.email && userName !== user.email && (
-                <p className="truncate text-[11px] text-muted-foreground">
-                  {user.email}
-                </p>
-              )}
-            </div>
-          )}
-          <div className="flex items-center justify-between gap-2">
-            <Link
-              href="/workspace/ceremonies"
-              onClick={onNavigate}
-              className="text-[12px] font-normal text-primary transition-opacity hover:opacity-80"
-            >
-              Workspace settings
-            </Link>
-            {user && (
-              <button
-                type="button"
-                onClick={onSignOut}
-                disabled={isSigningOut}
-                className="inline-flex items-center gap-1.5 rounded-[8px] px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-primary disabled:opacity-50"
+        {user && (
+          <div
+            ref={accountMenuRef}
+            className="relative border-t border-border/70 px-1 pt-4"
+          >
+            {accountMenuOpen && (
+              <div
+                role="menu"
+                aria-label="Account menu"
+                className="mb-2 rounded-[10px] border border-border bg-card p-1.5 shadow-[var(--shadow-card)]"
               >
-                <LogOut className="size-3.5" />
-                <span>{isSigningOut ? "Signing out…" : "Sign out"}</span>
-              </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAccountMenuOpen(false);
+                    onSignOut();
+                  }}
+                  disabled={isSigningOut}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-[8px] px-3 py-2 text-left text-[12px] font-medium text-foreground transition-colors hover:bg-secondary hover:text-primary disabled:opacity-50"
+                >
+                  <LogOut className="size-3.5" />
+                  <span>{isSigningOut ? "Signing out…" : "Sign out"}</span>
+                </button>
+              </div>
             )}
+
+            <button
+              type="button"
+              aria-expanded={accountMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setAccountMenuOpen((prev) => !prev)}
+              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-2 py-2 text-left transition-colors hover:bg-secondary/60"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-semibold text-foreground">
+                  {userName ?? "Account"}
+                </p>
+                {user.email && userName !== user.email && (
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {user.email}
+                  </p>
+                )}
+              </div>
+              <ChevronDown
+                className={`size-4 shrink-0 text-muted-foreground transition-transform ${
+                  accountMenuOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

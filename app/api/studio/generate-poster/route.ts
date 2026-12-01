@@ -1,4 +1,120 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Json } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/server";
+
+const DAILY_POSTER_LIMIT = 2;
+
+function getTodayIstDate(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
+}
+
+interface QuotaRecord {
+  weddingId: string | null;
+  assetId: string | null;
+  prevPayload: Record<string, Json>;
+  date: string;
+  count: number;
+}
+
+async function readPosterQuota(todayIst: string): Promise<QuotaRecord | null> {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return null;
+
+    const { data: weddings } = await supabase
+      .from("weddings")
+      .select("id")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    const weddingId = weddings?.[0]?.id ?? null;
+    if (!weddingId) {
+      return {
+        weddingId: null,
+        assetId: null,
+        prevPayload: {},
+        date: todayIst,
+        count: 0,
+      };
+    }
+
+    const { data: assets } = await supabase
+      .from("creative_assets")
+      .select("id, payload")
+      .eq("wedding_id", weddingId)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    const existing = assets?.[0];
+    const prevPayload =
+      existing?.payload &&
+      typeof existing.payload === "object" &&
+      !Array.isArray(existing.payload)
+        ? (existing.payload as Record<string, Json>)
+        : {};
+
+    const rawQuota =
+      prevPayload.posterQuota &&
+      typeof prevPayload.posterQuota === "object" &&
+      !Array.isArray(prevPayload.posterQuota)
+        ? (prevPayload.posterQuota as Record<string, unknown>)
+        : {};
+
+    const savedDate = typeof rawQuota.date === "string" ? rawQuota.date : "";
+    const savedCount = typeof rawQuota.count === "number" ? rawQuota.count : 0;
+
+    return {
+      weddingId,
+      assetId: existing?.id ?? null,
+      prevPayload,
+      date: todayIst,
+      count: savedDate === todayIst ? savedCount : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function incrementPosterQuota(
+  quota: QuotaRecord | null,
+  todayIst: string
+): Promise<{ quotaDate: string; quotaCount: number; remaining: number }> {
+  const nextCount = (quota?.count ?? 0) + 1;
+  const remaining = Math.max(0, DAILY_POSTER_LIMIT - nextCount);
+
+  if (quota?.weddingId) {
+    try {
+      const supabase = await createClient();
+      const nextPayload: Record<string, Json> = {
+        ...quota.prevPayload,
+        posterQuota: { date: todayIst, count: nextCount },
+      };
+
+      if (quota.assetId) {
+        await supabase
+          .from("creative_assets")
+          .update({ payload: nextPayload })
+          .eq("id", quota.assetId);
+      } else {
+        await supabase.from("creative_assets").insert({
+          wedding_id: quota.weddingId,
+          hashtag: "",
+          payload: nextPayload,
+        });
+      }
+    } catch {
+      // Non-fatal: quota response still returned to client
+    }
+  }
+
+  return { quotaDate: todayIst, quotaCount: nextCount, remaining };
+}
 
 interface GeneratePosterBody {
   coupleNames?: string;
@@ -43,14 +159,16 @@ function buildPosterPrompt(body: GeneratePosterBody): string {
     stylePaletteMap[posterStyle] || stylePaletteMap["Royal Heritage"];
 
   const lines: string[] = [
-    "Vertical 4:5 luxury Indian wedding invitation decorative border frame.",
+    "Full-bleed flat digital 3:4 luxury Indian wedding invitation card design filling 100% of the image edge-to-edge.",
+    "NO table, NO desk background, NO paper mockup edges, NO outer margin, NO drop shadow.",
     `Style: ${posterStyle} aesthetic with a ${vibe} mood.`,
     `Visual elements: ${styleDetails}.`,
     mode === "ceremony"
       ? `Thematic floral and architectural inspiration for a ${ceremonyName} celebration.`
       : "Thematic floral and architectural inspiration for a grand Indian wedding celebration.",
     customNotes ? `Additional visual details: ${customNotes}.` : "",
-    "CRITICAL COMPOSITION: Leave a large, completely empty, smooth, bright warm-ivory blank space in the center of the arch.",
+    "CRITICAL COMPOSITION: Keep the thin gold frame and floral garlands pushed strictly to the outer 10% edges so the arch opening is extra wide and tall.",
+    "Leave a very wide, tall, completely empty, smooth, bright warm-ivory blank space in the center (at least 75% of the width and height completely clear).",
     "STRICTLY NO TEXT, NO LETTERS, NO WORDS, NO NUMBERS, NO TYPOGRAPHY, NO CALLIGRAPHY, NO WATERMARKS anywhere in the image.",
   ].filter(Boolean);
 
@@ -92,6 +210,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Couple names are required before generating a poster." },
       { status: 400 }
+    );
+  }
+
+  const todayIst = getTodayIstDate();
+  const quota = await readPosterQuota(todayIst);
+  if (quota && quota.count >= DAILY_POSTER_LIMIT) {
+    return NextResponse.json(
+      {
+        configured: true,
+        error: `Daily limit reached: you can generate up to ${DAILY_POSTER_LIMIT} posters per day.`,
+        quotaDate: todayIst,
+        quotaCount: quota.count,
+        remaining: 0,
+        limit: DAILY_POSTER_LIMIT,
+      },
+      { status: 429 }
     );
   }
 
@@ -137,10 +271,13 @@ export async function POST(request: NextRequest) {
     if (contentType.startsWith("image/")) {
       const arrayBuf = await response.arrayBuffer();
       const base64 = Buffer.from(arrayBuf).toString("base64");
+      const updatedQuota = await incrementPosterQuota(quota, todayIst);
       return NextResponse.json({
         configured: true,
         imageDataUrl: `data:${contentType.split(";")[0]};base64,${base64}`,
         modelUsed: "Cloudflare Workers AI",
+        ...updatedQuota,
+        limit: DAILY_POSTER_LIMIT,
       });
     }
 
@@ -173,10 +310,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const updatedQuota = await incrementPosterQuota(quota, todayIst);
     return NextResponse.json({
       configured: true,
       imageDataUrl: toDataUrl(rawImage, payload.mimeType || "image/jpeg"),
       modelUsed: payload.modelUsed || "Cloudflare Workers AI",
+      ...updatedQuota,
+      limit: DAILY_POSTER_LIMIT,
     });
   } catch (err) {
     return NextResponse.json(

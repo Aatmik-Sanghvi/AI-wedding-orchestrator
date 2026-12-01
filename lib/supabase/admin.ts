@@ -3,8 +3,8 @@ import type { Database } from "./database.types";
 import { getSupabaseEnv, getSupabaseServiceRoleKey } from "./env";
 
 /**
- * Creates a privileged Supabase client using the service role key.
- * ONLY use on the server (Route Handlers, Server Actions, cron jobs) — never expose to the browser.
+ * Creates a server-only Supabase admin client using the service role key.
+ * Never import this module in client components.
  */
 export function createAdminClient() {
   const { url } = getSupabaseEnv();
@@ -12,8 +12,8 @@ export function createAdminClient() {
 
   return createClient<Database>(url, serviceRoleKey, {
     auth: {
-      autoRefreshToken: false,
       persistSession: false,
+      autoRefreshToken: false,
     },
   });
 }

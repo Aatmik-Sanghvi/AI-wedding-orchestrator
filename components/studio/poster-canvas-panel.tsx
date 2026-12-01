@@ -32,6 +32,8 @@ interface PosterCanvasPanelProps {
   isGeneratingPoster: boolean;
   generatedPosterUrl: string | null;
   posterError: string | null;
+  remainingToday: number;
+  dailyLimitReached: boolean;
   customNotes: string;
   onCustomNotesChange: (notes: string) => void;
   onSelectStyle: (style: PosterStyle) => void;
@@ -49,6 +51,8 @@ export function PosterCanvasPanel({
   isGeneratingPoster,
   generatedPosterUrl,
   posterError,
+  remainingToday,
+  dailyLimitReached,
   customNotes,
   onCustomNotesChange,
   onSelectStyle,
@@ -324,7 +328,9 @@ export function PosterCanvasPanel({
             setViewMode("ai");
             onGeneratePoster("ceremony");
           }}
-          disabled={isGeneratingPoster || !coupleNamesInput.trim()}
+          disabled={
+            isGeneratingPoster || dailyLimitReached || !coupleNamesInput.trim()
+          }
           className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-4 py-2.5 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
             posterMode === "ceremony"
               ? "border-primary bg-secondary text-primary"
@@ -341,7 +347,9 @@ export function PosterCanvasPanel({
             setViewMode("ai");
             onGeneratePoster("full");
           }}
-          disabled={isGeneratingPoster || !coupleNamesInput.trim()}
+          disabled={
+            isGeneratingPoster || dailyLimitReached || !coupleNamesInput.trim()
+          }
           className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-[12px] font-semibold transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 ${
             posterMode === "full"
               ? "bg-primary text-primary-foreground"
@@ -352,6 +360,20 @@ export function PosterCanvasPanel({
           <span>Generate Entire Event Invitation</span>
         </button>
       </div>
+
+      {dailyLimitReached ? (
+        <div className="rounded-[12px] border border-muhurat-border bg-muhurat px-4 py-3 text-[12px] leading-relaxed text-muhurat-foreground">
+          You&apos;ve used both of today&apos;s 2 AI poster generations. Fresh
+          generations unlock tomorrow — in the meantime, you can still customize
+          your details, switch to Template view, or download and share your
+          invite.
+        </div>
+      ) : (
+        <p className="text-[12px] font-medium text-muted-foreground tabular-nums">
+          {remainingToday} of 2 AI poster{" "}
+          {remainingToday === 1 ? "generation" : "generations"} remaining today
+        </p>
+      )}
 
       {posterError && (
         <div className="flex items-start gap-2.5 rounded-[12px] border border-muhurat-border bg-muhurat px-4 py-3 text-[12px] text-muhurat-foreground">
@@ -379,66 +401,58 @@ export function PosterCanvasPanel({
           </p>
         </div>
       ) : showAiComposite && generatedPosterUrl ? (
-        <div className="flex w-full flex-col items-center gap-3 rounded-[16px] border-2 border-muhurat-border bg-background p-4 sm:p-6">
-          <div className="relative flex w-full max-w-[480px] items-center justify-center overflow-hidden rounded-[14px] border border-muhurat-border shadow-[var(--shadow-card)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={generatedPosterUrl}
-              alt={`AI wedding backdrop for ${displayNames || "the couple"}`}
-              className="aspect-[4/5] w-full object-cover"
-            />
-            <div
-              className="absolute inset-0 flex items-center justify-center px-16 py-20 sm:px-20 sm:py-24"
-              style={{
-                background:
-                  "radial-gradient(ellipse 52% 48% at 50% 52%, rgba(250, 246, 238, 0.78) 0%, rgba(250, 246, 238, 0.42) 60%, rgba(250, 246, 238, 0) 100%)",
-              }}
-            >
-              <div className="flex w-full max-w-[300px] flex-col items-center justify-center gap-3 text-center">
-                <p className="text-[10px] font-semibold tracking-[0.18em] text-muhurat-foreground uppercase">
-                  Together with their families
-                </p>
+        <div className="relative flex w-full items-center justify-center overflow-hidden rounded-[16px] border border-muhurat-border">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={generatedPosterUrl}
+            alt={`AI wedding backdrop for ${displayNames || "the couple"}`}
+            className="aspect-[3/4] min-h-[640px] w-full object-cover sm:min-h-[700px]"
+          />
+          <div className="absolute inset-0 flex items-center justify-center px-16 py-24 sm:px-24 sm:py-28">
+            <div className="flex w-full max-w-[290px] flex-col items-center justify-center gap-3 text-center sm:max-w-[330px]">
+              <p className="text-[9px] font-semibold tracking-[0.16em] text-muhurat-foreground uppercase sm:text-[10px]">
+                Together with their families
+              </p>
 
-                <h3 className="font-heading text-[26px] font-semibold leading-tight text-foreground sm:text-[32px]">
-                  {displayNames || "Your Names Here"}
-                </h3>
+              <h3 className="font-heading text-[22px] font-semibold leading-tight text-foreground sm:text-[26px]">
+                {displayNames || "Your Names Here"}
+              </h3>
 
-                {activeHashtag && (
-                  <span className="inline-flex items-center rounded-full border border-muhurat-border bg-muhurat/95 px-3.5 py-1 text-[11px] font-medium text-muhurat-foreground">
-                    {activeHashtag}
-                  </span>
-                )}
+              {activeHashtag && (
+                <span className="inline-flex items-center rounded-full border border-muhurat-border bg-muhurat/95 px-3 py-0.5 text-[10px] font-medium text-muhurat-foreground sm:text-[11px]">
+                  {activeHashtag}
+                </span>
+              )}
 
-                <div className="space-y-0.5 text-[12px] font-medium text-primary sm:text-[13px]">
-                  <p>{subtitleLine}</p>
-                  {dateCityLine && (
-                    <p className="text-[11px] text-muted-foreground tabular-nums">
-                      {dateCityLine}
-                    </p>
-                  )}
-                </div>
-
-                {muhuratDetails && (
-                  <div className="mt-1 flex flex-col items-center gap-0.5 rounded-[10px] border border-muhurat-border/90 bg-muhurat/90 px-4 py-2">
-                    <span className="text-[9px] font-semibold tracking-wider text-muhurat-foreground uppercase">
-                      {muhuratTitle}
-                    </span>
-                    <span className="text-[11px] font-medium text-foreground tabular-nums sm:text-[12px]">
-                      {muhuratDetails}
-                    </span>
-                  </div>
+              <div className="space-y-0.5 text-[11px] font-medium text-primary sm:text-[12px]">
+                <p>{subtitleLine}</p>
+                {dateCityLine && (
+                  <p className="text-[10px] text-muted-foreground tabular-nums sm:text-[11px]">
+                    {dateCityLine}
+                  </p>
                 )}
               </div>
+
+              {muhuratDetails && (
+                <div className="mt-1 flex flex-col items-center gap-0.5 rounded-[10px] border border-muhurat-border/90 bg-muhurat/90 px-3 py-2">
+                  <span className="text-[9px] font-semibold tracking-wider text-muhurat-foreground uppercase">
+                    {muhuratTitle}
+                  </span>
+                  <span className="text-[10px] font-medium text-foreground tabular-nums sm:text-[11px]">
+                    {muhuratDetails}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>
       ) : showArtworkOnly && generatedPosterUrl ? (
-        <div className="flex w-full flex-col items-center gap-3 rounded-[16px] border-2 border-muhurat-border bg-background p-4 sm:p-6">
+        <div className="flex w-full items-center justify-center overflow-hidden rounded-[16px] border border-border">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={generatedPosterUrl}
             alt={`AI generated wedding artwork for ${displayNames || "the couple"}`}
-            className="max-h-[560px] w-auto rounded-[12px] border border-border object-contain shadow-[var(--shadow-card)]"
+            className="w-full object-contain"
           />
         </div>
       ) : (

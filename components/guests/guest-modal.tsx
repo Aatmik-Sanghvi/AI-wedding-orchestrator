@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { Info, X } from "lucide-react";
 import {
   Guest,
   GuestGroup,
@@ -118,9 +118,28 @@ export function GuestModal({
           <div>
             <label
               htmlFor="guest-phone"
-              className="block text-[12px] font-medium text-muted-foreground"
+              className="flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground"
             >
-              WhatsApp phone (with country code) *
+              <span>WhatsApp phone (with country code) *</span>
+              <span className="group relative inline-flex items-center">
+                <button
+                  type="button"
+                  aria-label="Country code 91 is required when uploading a sheet"
+                  className="inline-flex cursor-help items-center text-muted-foreground hover:text-foreground focus:outline-none"
+                >
+                  <Info className="size-3.5" />
+                </button>
+                <span
+                  role="tooltip"
+                  className="pointer-events-none absolute left-0 top-full z-20 mt-1.5 hidden w-60 rounded-[8px] border border-border bg-card px-3 py-2 text-[11px] font-normal leading-relaxed text-foreground shadow-[var(--shadow-card)] group-hover:block group-focus-within:block"
+                >
+                  Country code <strong className="font-semibold">91</strong> is
+                  required when uploading a sheet (e.g.{" "}
+                  <span className="tabular-nums">91 98290 55112</span>).{" "}
+                  <strong className="font-semibold">+</strong> is added
+                  automatically if missing.
+                </span>
+              </span>
             </label>
             <input
               id="guest-phone"

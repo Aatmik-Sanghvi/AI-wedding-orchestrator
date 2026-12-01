@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CreativeBriefPanel } from "@/components/studio/creative-brief-panel";
 import { StudioPageHeader } from "@/components/studio/page-header";
 import { PosterCanvasPanel } from "@/components/studio/poster-canvas-panel";
@@ -32,6 +32,25 @@ export default function StudioPage() {
   const [isGeneratingHashtags, setIsGeneratingHashtags] = useState(false);
   const [isGeneratingPoster, setIsGeneratingPoster] = useState(false);
   const [posterError, setPosterError] = useState<string | null>(null);
+  const [todayIst, setTodayIst] = useState("");
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setTodayIst(
+        new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Kolkata",
+        }).format(new Date())
+      );
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const usedToday =
+    todayIst && studio.posterQuotaDate === todayIst
+      ? studio.posterQuotaCount ?? 0
+      : 0;
+  const remainingToday = Math.max(0, 2 - usedToday);
+  const dailyLimitReached = todayIst !== "" && remainingToday <= 0;
 
   const syncedCoupleNames = wedding.coupleNames.trim()
     ? wedding.nicknames.trim()
@@ -122,6 +141,12 @@ export default function StudioPage() {
 
   async function handleGeneratePoster(mode: "ceremony" | "full") {
     if (!coupleNamesInput.trim()) return;
+    if (dailyLimitReached) {
+      setPosterError(
+        "Daily limit reached: you can generate up to 2 posters per day."
+      );
+      return;
+    }
 
     updateStudio({ posterMode: mode, coupleNamesInput }, false);
     setPosterError(null);
@@ -178,10 +203,24 @@ export default function StudioPage() {
       const data = (await res.json()) as {
         imageDataUrl?: string;
         modelUsed?: string;
+        quotaDate?: string;
+        quotaCount?: number;
         error?: string;
       };
 
       if (!res.ok || !data.imageDataUrl) {
+        if (
+          typeof data.quotaDate === "string" &&
+          typeof data.quotaCount === "number"
+        ) {
+          updateStudio(
+            {
+              posterQuotaDate: data.quotaDate,
+              posterQuotaCount: data.quotaCount,
+            },
+            false
+          );
+        }
         setPosterError(
           data.error ||
             "Could not generate poster with Cloudflare Worker. You can still use the Template preview."
@@ -194,6 +233,8 @@ export default function StudioPage() {
           posterMode: mode,
           generatedPosterUrl: data.imageDataUrl,
           generatedModelUsed: data.modelUsed ?? "Cloudflare Workers AI",
+          posterQuotaDate: data.quotaDate ?? todayIst,
+          posterQuotaCount: data.quotaCount ?? usedToday + 1,
         },
         true
       );
@@ -250,6 +291,8 @@ export default function StudioPage() {
           isGeneratingPoster={isGeneratingPoster}
           generatedPosterUrl={studio.generatedPosterUrl}
           posterError={posterError}
+          remainingToday={remainingToday}
+          dailyLimitReached={dailyLimitReached}
           customNotes={studio.customNotes}
           onCustomNotesChange={(val) =>
             updateStudio({ customNotes: val }, false)

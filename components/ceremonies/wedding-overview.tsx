@@ -25,11 +25,15 @@ export function WeddingOverview({
   onEditMuhurat,
   onEditWedding,
 }: WeddingOverviewProps) {
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
-    return () => window.clearInterval(id);
+    const initialId = window.setTimeout(() => setNowMs(Date.now()), 0);
+    const intervalId = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => {
+      window.clearTimeout(initialId);
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   const configured = isWeddingProfileConfigured(wedding);
@@ -52,9 +56,11 @@ export function WeddingOverview({
       )} IST`
     : "No Muhurat set yet";
 
-  const countdownLabel = muhurat
-    ? computeMuhuratCountdown(muhurat.date, muhurat.startTime, nowMs)
-    : "Set Muhurat";
+  const countdownLabel = !muhurat
+    ? "Set Muhurat"
+    : nowMs === null
+    ? "—"
+    : computeMuhuratCountdown(muhurat.date, muhurat.startTime, nowMs);
 
   return (
     <section aria-label="Wedding overview and stats" className="flex flex-col gap-5">

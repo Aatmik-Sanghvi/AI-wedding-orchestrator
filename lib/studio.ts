@@ -175,20 +175,6 @@ export async function renderPosterToPngBlob(
       const drawX = (canvas.width - drawW) / 2;
       const drawY = (canvas.height - drawH) / 2;
       ctx.drawImage(bgImg, drawX, drawY, drawW, drawH);
-
-      const grad = ctx.createRadialGradient(
-        canvas.width / 2,
-        canvas.height * 0.52,
-        80,
-        canvas.width / 2,
-        canvas.height * 0.52,
-        440
-      );
-      grad.addColorStop(0, "rgba(250, 246, 238, 0.78)");
-      grad.addColorStop(0.6, "rgba(250, 246, 238, 0.42)");
-      grad.addColorStop(1, "rgba(250, 246, 238, 0)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
     } catch {
       ctx.fillStyle = outerBg;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -211,19 +197,19 @@ export async function renderPosterToPngBlob(
   ctx.textAlign = "center";
 
   ctx.fillStyle = accentText;
-  ctx.font = "600 22px sans-serif";
-  ctx.fillText("TOGETHER WITH THEIR FAMILIES", canvas.width / 2, 360);
+  ctx.font = "600 20px sans-serif";
+  ctx.fillText("TOGETHER WITH THEIR FAMILIES", canvas.width / 2, 390, 500);
 
   ctx.fillStyle = textPrimary;
-  ctx.font = "700 68px Georgia, serif";
-  ctx.fillText(params.displayNames || "Your Names", canvas.width / 2, 470);
+  ctx.font = "700 56px Georgia, serif";
+  ctx.fillText(params.displayNames || "Your Names", canvas.width / 2, 485, 520);
 
   if (params.hashtag) {
     ctx.fillStyle = "#fcf2d9";
-    const pillW = 360;
-    const pillH = 58;
+    const pillW = 320;
+    const pillH = 52;
     const pillX = (canvas.width - pillW) / 2;
-    const pillY = 530;
+    const pillY = 535;
     ctx.beginPath();
     ctx.roundRect(pillX, pillY, pillW, pillH, 999);
     ctx.fill();
@@ -232,38 +218,38 @@ export async function renderPosterToPngBlob(
     ctx.stroke();
 
     ctx.fillStyle = "#956718";
-    ctx.font = "700 24px sans-serif";
-    ctx.fillText(params.hashtag, canvas.width / 2, pillY + 37);
+    ctx.font = "700 22px sans-serif";
+    ctx.fillText(params.hashtag, canvas.width / 2, pillY + 34, 290);
   }
 
   ctx.fillStyle = textMuted;
-  ctx.font = "500 26px sans-serif";
-  ctx.fillText(params.subtitleLine, canvas.width / 2, 670);
+  ctx.font = "500 23px sans-serif";
+  ctx.fillText(params.subtitleLine, canvas.width / 2, 655, 520);
   if (params.dateCityLine) {
-    ctx.font = "500 22px sans-serif";
-    ctx.fillText(params.dateCityLine, canvas.width / 2, 718);
+    ctx.font = "500 20px sans-serif";
+    ctx.fillText(params.dateCityLine, canvas.width / 2, 700, 520);
   }
 
   if (params.muhuratDetails) {
-    const boxW = 600;
-    const boxH = 136;
+    const boxW = 520;
+    const boxH = 124;
     const boxX = (canvas.width - boxW) / 2;
-    const boxY = 800;
+    const boxY = 765;
     ctx.fillStyle = isLight ? "rgba(252, 242, 217, 0.92)" : "#42263a";
     ctx.beginPath();
-    ctx.roundRect(boxX, boxY, boxW, boxH, 20);
+    ctx.roundRect(boxX, boxY, boxW, boxH, 18);
     ctx.fill();
     ctx.strokeStyle = gold;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.fillStyle = accentText;
-    ctx.font = "700 18px sans-serif";
-    ctx.fillText(params.muhuratTitle.toUpperCase(), canvas.width / 2, boxY + 50);
+    ctx.font = "700 17px sans-serif";
+    ctx.fillText(params.muhuratTitle.toUpperCase(), canvas.width / 2, boxY + 46, 480);
 
     ctx.fillStyle = textPrimary;
-    ctx.font = "700 23px sans-serif";
-    ctx.fillText(params.muhuratDetails, canvas.width / 2, boxY + 98);
+    ctx.font = "700 21px sans-serif";
+    ctx.fillText(params.muhuratDetails, canvas.width / 2, boxY + 90, 480);
   }
 
   return new Promise<Blob | null>((resolve) => {

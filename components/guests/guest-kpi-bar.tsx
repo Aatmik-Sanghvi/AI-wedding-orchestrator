@@ -22,6 +22,7 @@ export function GuestKpiBar({ side, guests }: GuestKpiBarProps) {
   return (
     <section
       aria-label="Guest RSVP summary"
+      data-tour="guests-kpi-bar"
       className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
     >
       <div className="flex flex-col gap-1.5 rounded-[14px] border border-border bg-card px-5 py-4">

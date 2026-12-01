@@ -1,6 +1,7 @@
 "use client";
 
 import { Ceremony, EMPTY_WEDDING, WeddingProfile } from "@/lib/ceremonies";
+import { Guest, GuestSide } from "@/lib/guests";
 import { PosterStyle, StudioVibe } from "@/lib/studio";
 import { createClient } from "@/lib/supabase/client";
 import type { Json } from "@/lib/supabase/database.types";
@@ -16,6 +17,8 @@ export interface StudioSavedState {
   customNotes: string;
   generatedPosterUrl: string | null;
   generatedModelUsed: string | null;
+  posterQuotaDate: string;
+  posterQuotaCount: number;
 }
 
 export const EMPTY_STUDIO_STATE: StudioSavedState = {
@@ -29,6 +32,8 @@ export const EMPTY_STUDIO_STATE: StudioSavedState = {
   customNotes: "",
   generatedPosterUrl: null,
   generatedModelUsed: null,
+  posterQuotaDate: "",
+  posterQuotaCount: 0,
 };
 
 export interface LoadedWorkspace {
@@ -37,6 +42,8 @@ export interface LoadedWorkspace {
   wedding: WeddingProfile;
   ceremonies: Ceremony[];
   studio: StudioSavedState;
+  guests: Guest[];
+  guestSide: GuestSide | null;
 }
 
 const UUID_REGEX =
@@ -76,6 +83,8 @@ export async function loadWorkspaceFromDb(): Promise<LoadedWorkspace | null> {
       wedding: EMPTY_WEDDING,
       ceremonies: [],
       studio: EMPTY_STUDIO_STATE,
+      guests: [],
+      guestSide: null,
     };
   }
 
@@ -94,7 +103,11 @@ export async function loadWorkspaceFromDb(): Promise<LoadedWorkspace | null> {
       .eq("wedding_id", w.id)
       .order("created_at", { ascending: false })
       .limit(1),
-    supabase.from("guests").select("rsvp_status").eq("wedding_id", w.id),
+    supabase
+      .from("guests")
+      .select("*")
+      .eq("wedding_id", w.id)
+      .order("created_at", { ascending: false }),
   ]);
 
   if (ceremoniesRes.error) {
@@ -113,16 +126,41 @@ export async function loadWorkspaceFromDb(): Promise<LoadedWorkspace | null> {
     reminderChannel: c.reminder_channel,
   }));
 
-  const guestRows = guestsRes.data ?? [];
-  const totalInvited = guestRows.length;
-  const confirmedGuests = guestRows.filter((g) => g.rsvp_status === "Yes").length;
-  const pendingRsvps = guestRows.filter((g) => g.rsvp_status === "Pending").length;
-
   const latestAsset = assetsRes.data?.[0];
   const payload =
     latestAsset?.payload && typeof latestAsset.payload === "object"
       ? (latestAsset.payload as Record<string, unknown>)
       : {};
+
+  const declineReasons =
+    payload.declineReasons && typeof payload.declineReasons === "object"
+      ? (payload.declineReasons as Record<string, unknown>)
+      : {};
+
+  const guestRows = guestsRes.data ?? [];
+  const guests: Guest[] = guestRows.map((g) => {
+    const rawReason = declineReasons[g.id];
+    return {
+      id: g.id,
+      name: g.name,
+      phone: g.phone,
+      side: g.side,
+      group: g.guest_group,
+      rsvpStatus: g.rsvp_status,
+      lastWhatsappSent: g.last_whatsapp_sent,
+      rsvpToken: g.rsvp_token,
+      declineReason: typeof rawReason === "string" ? rawReason : null,
+    };
+  });
+
+  const totalInvited = guests.length;
+  const confirmedGuests = guests.filter((g) => g.rsvpStatus === "Yes").length;
+  const pendingRsvps = guests.filter((g) => g.rsvpStatus === "Pending").length;
+
+  const guestSide: GuestSide | null =
+    payload.guestSide === "bride" || payload.guestSide === "groom"
+      ? payload.guestSide
+      : guests[0]?.side ?? null;
 
   const nicknames =
     typeof payload.nicknames === "string" ? payload.nicknames : "";
@@ -139,6 +177,13 @@ export async function loadWorkspaceFromDb(): Promise<LoadedWorkspace | null> {
     pendingRsvps,
     rsvpDueLabel: w.rsvp_due_label ?? "",
   };
+
+  const rawQuota =
+    payload.posterQuota &&
+    typeof payload.posterQuota === "object" &&
+    !Array.isArray(payload.posterQuota)
+      ? (payload.posterQuota as Record<string, unknown>)
+      : {};
 
   const studio: StudioSavedState = {
     coupleNamesInput:
@@ -169,6 +214,10 @@ export async function loadWorkspaceFromDb(): Promise<LoadedWorkspace | null> {
     generatedPosterUrl: latestAsset?.poster_url ?? null,
     generatedModelUsed:
       typeof payload.modelUsed === "string" ? payload.modelUsed : null,
+    posterQuotaDate:
+      typeof rawQuota.date === "string" ? rawQuota.date : "",
+    posterQuotaCount:
+      typeof rawQuota.count === "number" ? rawQuota.count : 0,
   };
 
   return {
@@ -177,6 +226,8 @@ export async function loadWorkspaceFromDb(): Promise<LoadedWorkspace | null> {
     wedding,
     ceremonies,
     studio,
+    guests,
+    guestSide,
   };
 }
 
@@ -440,5 +491,174 @@ export async function saveStudioToDb(
     if (insertErr) {
       throw new Error(`Could not save studio state: ${insertErr.message}`);
     }
+  }
+}
+
+export async function saveGuestSideToDb(
+  side: GuestSide,
+  wedding: WeddingProfile
+): Promise<void> {
+  const ensured = await ensureWeddingId(wedding);
+  if (!ensured) return;
+
+  const supabase = createClient();
+  const { data: assets } = await supabase
+    .from("creative_assets")
+    .select("id, payload")
+    .eq("wedding_id", ensured.weddingId)
+    .order("created_at", { ascending: false })
+    .limit(1);
+
+  const existingAsset = assets?.[0];
+  if (existingAsset) {
+    const prevPayload =
+      existingAsset.payload && typeof existingAsset.payload === "object"
+        ? (existingAsset.payload as Record<string, Json>)
+        : {};
+    const { error } = await supabase
+      .from("creative_assets")
+      .update({
+        payload: { ...prevPayload, guestSide: side },
+      })
+      .eq("id", existingAsset.id);
+
+    if (error) {
+      throw new Error(`Could not save guest side: ${error.message}`);
+    }
+  } else {
+    const { error } = await supabase.from("creative_assets").insert({
+      wedding_id: ensured.weddingId,
+      hashtag: wedding.hashtag || "",
+      payload: { guestSide: side },
+    });
+
+    if (error) {
+      throw new Error(`Could not save guest side: ${error.message}`);
+    }
+  }
+}
+
+export async function upsertGuestToDb(
+  guest: Guest,
+  wedding: WeddingProfile
+): Promise<Guest> {
+  const ensured = await ensureWeddingId(wedding);
+  if (!ensured) return guest;
+
+  const supabase = createClient();
+
+  if (isUuid(guest.id)) {
+    const { error } = await supabase
+      .from("guests")
+      .update({
+        name: guest.name,
+        phone: guest.phone,
+        side: guest.side,
+        guest_group: guest.group,
+        rsvp_status: guest.rsvpStatus,
+        last_whatsapp_sent: guest.lastWhatsappSent,
+      })
+      .eq("id", guest.id);
+
+    if (error) {
+      throw new Error(`Could not update guest: ${error.message}`);
+    }
+    return guest;
+  }
+
+  const { data: inserted, error: insertErr } = await supabase
+    .from("guests")
+    .insert({
+      wedding_id: ensured.weddingId,
+      name: guest.name,
+      phone: guest.phone,
+      side: guest.side,
+      guest_group: guest.group,
+      rsvp_status: guest.rsvpStatus,
+      last_whatsapp_sent: guest.lastWhatsappSent,
+      rsvp_token: guest.rsvpToken,
+    })
+    .select("id")
+    .single();
+
+  if (insertErr || !inserted?.id) {
+    throw new Error(
+      `Could not save guest: ${insertErr?.message || "Unknown error"}`
+    );
+  }
+  return { ...guest, id: inserted.id };
+}
+
+export async function insertGuestsToDb(
+  guests: Guest[],
+  wedding: WeddingProfile
+): Promise<Guest[]> {
+  if (guests.length === 0) return [];
+  const ensured = await ensureWeddingId(wedding);
+  if (!ensured) return guests;
+
+  const supabase = createClient();
+  const rows = guests.map((g) => ({
+    wedding_id: ensured.weddingId,
+    name: g.name,
+    phone: g.phone,
+    side: g.side,
+    guest_group: g.group,
+    rsvp_status: g.rsvpStatus,
+    last_whatsapp_sent: g.lastWhatsappSent,
+    rsvp_token: g.rsvpToken,
+  }));
+
+  const { data: inserted, error } = await supabase
+    .from("guests")
+    .insert(rows)
+    .select("id");
+
+  if (error || !inserted) {
+    throw new Error(
+      `Could not import guests: ${error?.message || "Unknown error"}`
+    );
+  }
+
+  return guests.map((g, idx) => ({
+    ...g,
+    id: inserted[idx]?.id ?? g.id,
+  }));
+}
+
+export async function markGuestsWhatsappSentToDb(
+  guestIds: string[],
+  sentLabel: string
+): Promise<void> {
+  const uuidIds = guestIds.filter((id) => isUuid(id));
+  if (uuidIds.length === 0) return;
+
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return;
+
+  const { error } = await supabase
+    .from("guests")
+    .update({ last_whatsapp_sent: sentLabel })
+    .in("id", uuidIds);
+
+  if (error) {
+    throw new Error(`Could not update WhatsApp status: ${error.message}`);
+  }
+}
+
+export async function deleteGuestFromDb(guestId: string): Promise<void> {
+  if (!isUuid(guestId)) return;
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return;
+
+  const { error } = await supabase.from("guests").delete().eq("id", guestId);
+  if (error) {
+    throw new Error(`Could not delete guest: ${error.message}`);
   }
 }
