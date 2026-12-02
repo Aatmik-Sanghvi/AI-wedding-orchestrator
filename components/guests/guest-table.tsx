@@ -167,9 +167,9 @@ export function GuestTable({
           className="h-9 w-full rounded-[10px] border border-border bg-background px-3.5 text-[12px] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none sm:w-[320px]"
         />
 
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+        <div className="flex w-full flex-col gap-2.5 lg:w-auto lg:flex-row lg:flex-wrap lg:items-center lg:gap-4">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <span className="mr-0.5 shrink-0 text-[11px] font-medium text-muted-foreground">
               Group:
             </span>
             {(
@@ -186,7 +186,7 @@ export function GuestTable({
                   key={pill.label}
                   type="button"
                   onClick={() => setGroupFilter(pill.label)}
-                  className={`cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-medium tabular-nums transition-colors ${
+                  className={`shrink-0 cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium tabular-nums transition-colors sm:px-3 sm:py-1.5 ${
                     active
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background text-muted-foreground hover:text-primary"
@@ -198,8 +198,8 @@ export function GuestTable({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <span className="mr-0.5 shrink-0 text-[11px] font-medium text-muted-foreground">
               RSVP:
             </span>
             {(
@@ -216,7 +216,7 @@ export function GuestTable({
                   key={pill.label}
                   type="button"
                   onClick={() => setRsvpFilter(pill.label)}
-                  className={`cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-medium tabular-nums transition-colors ${
+                  className={`shrink-0 cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium tabular-nums transition-colors sm:px-3 sm:py-1.5 ${
                     active
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background text-muted-foreground hover:text-primary"
@@ -304,78 +304,82 @@ export function GuestTable({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                <span className="inline-flex items-center rounded-full bg-background px-2.5 py-0.5 font-medium text-foreground">
-                  {guest.group}
-                </span>
-                <span
-                  className={`tabular-nums ${
-                    validPhone ? "text-muted-foreground" : "text-destructive"
-                  }`}
-                >
-                  {validPhone
-                    ? guest.lastWhatsappSent ?? "Not sent yet"
-                    : "Not sent — Fix phone"}
-                </span>
-              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="inline-flex shrink-0 items-center rounded-full bg-background px-2.5 py-0.5 font-medium text-foreground">
+                    {guest.group}
+                  </span>
+                  <span
+                    className={`truncate tabular-nums ${
+                      validPhone ? "text-muted-foreground" : "text-destructive"
+                    }`}
+                  >
+                    {validPhone
+                      ? guest.lastWhatsappSent ?? "Not sent yet"
+                      : "Not sent — Fix phone"}
+                  </span>
+                </div>
 
-              <div className="flex items-center gap-2">
-                {guest.rsvpStatus === "Pending" && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => handleWhatsAppShare(guest)}
-                      title={
-                        validPhone
-                          ? `Send RSVP link to ${guest.name} on WhatsApp`
-                          : "Add country code (+91) to send on WhatsApp"
-                      }
-                      className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[12px] font-medium transition-opacity hover:opacity-90 ${
-                        validPhone
-                          ? "border-success-foreground/30 bg-success text-success-foreground"
-                          : "border-border bg-background text-muted-foreground"
-                      }`}
-                    >
-                      <WhatsAppIcon className="size-3.5 shrink-0" />
-                      <span>WhatsApp</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyLink(guest)}
-                      className="flex-1 cursor-pointer rounded-full border border-border-strong bg-background px-3 py-2 text-[12px] font-medium text-primary transition-colors hover:bg-secondary/60"
-                    >
-                      {isCopied ? "Copied ✓" : "Copy Link"}
-                    </button>
-                  </>
-                )}
-                {guest.rsvpStatus === "No" && guest.declineReason && (
+                <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setViewingReasonGuest(guest)}
-                    className="flex-1 cursor-pointer rounded-full border border-border-strong bg-background px-3 py-2 text-[12px] font-medium text-primary transition-colors hover:bg-secondary/60"
+                    onClick={() => onEditGuest(guest)}
+                    aria-label={`Edit ${guest.name}`}
+                    title={`Edit ${guest.name}`}
+                    className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-primary transition-colors hover:bg-secondary/60"
                   >
-                    View Reason
+                    <Pencil className="size-3.5" />
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onEditGuest(guest)}
-                  aria-label={`Edit ${guest.name}`}
-                  title={`Edit ${guest.name}`}
-                  className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-primary transition-colors hover:bg-secondary/60"
-                >
-                  <Pencil className="size-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeleteGuest(guest.id)}
-                  aria-label={`Delete ${guest.name}`}
-                  title={`Delete ${guest.name}`}
-                  className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-destructive/30 bg-background text-destructive transition-colors hover:border-destructive/60 hover:bg-destructive/10"
-                >
-                  <Trash2 className="size-4" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteGuest(guest.id)}
+                    aria-label={`Delete ${guest.name}`}
+                    title={`Delete ${guest.name}`}
+                    className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-destructive/30 bg-background text-destructive transition-colors hover:border-destructive/60 hover:bg-destructive/10"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
               </div>
+
+              {guest.rsvpStatus === "Pending" && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleWhatsAppShare(guest)}
+                    title={
+                      validPhone
+                        ? `Send RSVP link to ${guest.name} on WhatsApp`
+                        : "Add country code (+91) to send on WhatsApp"
+                    }
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[12px] font-medium transition-opacity hover:opacity-90 ${
+                      validPhone
+                        ? "border-success-foreground/30 bg-success text-success-foreground"
+                        : "border-border bg-background text-muted-foreground"
+                    }`}
+                  >
+                    <WhatsAppIcon className="size-3.5 shrink-0" />
+                    <span>WhatsApp</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyLink(guest)}
+                    className="cursor-pointer rounded-full border border-border-strong bg-background px-3 py-2 text-[12px] font-medium text-primary transition-colors hover:bg-secondary/60"
+                  >
+                    {isCopied ? "Copied ✓" : "Copy Link"}
+                  </button>
+                </div>
+              )}
+
+              {guest.rsvpStatus === "No" && guest.declineReason && (
+                <button
+                  type="button"
+                  onClick={() => setViewingReasonGuest(guest)}
+                  className="w-full cursor-pointer rounded-full border border-border bg-background px-3 py-2 text-[12px] font-medium text-primary transition-colors hover:bg-secondary/60"
+                >
+                  View Decline Reason
+                </button>
+              )}
             </div>
           );
         })}

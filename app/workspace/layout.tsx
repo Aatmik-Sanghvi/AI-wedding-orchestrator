@@ -13,7 +13,9 @@ export default function WorkspaceLayout({
         <RouteProgress />
       </Suspense>
       <WorkspaceSidebar />
-      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8 md:px-9">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 md:px-9">
+        {children}
+      </main>
     </div>
   );
 }

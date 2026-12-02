@@ -49,7 +49,7 @@ export function GuestsTour({ open, onClose }: GuestsTourProps) {
   return (
     <ProductTour
       open={open}
-      tourName="04 · Guest List & RSVPs Product Tour"
+      tourName="03 · Guest List & RSVPs Product Tour"
       steps={GUESTS_TOUR_STEPS}
       onClose={onClose}
     />

@@ -406,39 +406,39 @@ export function PosterCanvasPanel({
           <img
             src={generatedPosterUrl}
             alt={`AI wedding backdrop for ${displayNames || "the couple"}`}
-            className="aspect-[3/4] min-h-[640px] w-full object-cover sm:min-h-[700px]"
+            className="h-auto w-full object-contain"
           />
-          <div className="absolute inset-0 flex items-center justify-center px-16 py-24 sm:px-24 sm:py-28">
-            <div className="flex w-full max-w-[290px] flex-col items-center justify-center gap-3 text-center sm:max-w-[330px]">
-              <p className="text-[9px] font-semibold tracking-[0.16em] text-muhurat-foreground uppercase sm:text-[10px]">
+          <div className="absolute inset-0 flex items-center justify-center px-6 py-8 sm:px-16 sm:py-16">
+            <div className="flex w-full max-w-[74%] flex-col items-center justify-center gap-1.5 text-center sm:max-w-[330px] sm:gap-3">
+              <p className="text-[8px] font-semibold tracking-[0.14em] text-muhurat-foreground uppercase sm:text-[10px] sm:tracking-[0.16em]">
                 Together with their families
               </p>
 
-              <h3 className="font-heading text-[22px] font-semibold leading-tight text-foreground sm:text-[26px]">
+              <h3 className="font-heading text-[18px] font-semibold leading-tight text-foreground sm:text-[26px]">
                 {displayNames || "Your Names Here"}
               </h3>
 
               {activeHashtag && (
-                <span className="inline-flex items-center rounded-full border border-muhurat-border bg-muhurat/95 px-3 py-0.5 text-[10px] font-medium text-muhurat-foreground sm:text-[11px]">
+                <span className="inline-flex items-center rounded-full border border-muhurat-border bg-muhurat/95 px-2.5 py-0.5 text-[9px] font-medium text-muhurat-foreground sm:px-3 sm:text-[11px]">
                   {activeHashtag}
                 </span>
               )}
 
-              <div className="space-y-0.5 text-[11px] font-medium text-primary sm:text-[12px]">
+              <div className="space-y-0.5 text-[10px] font-medium text-primary sm:text-[12px]">
                 <p>{subtitleLine}</p>
                 {dateCityLine && (
-                  <p className="text-[10px] text-muted-foreground tabular-nums sm:text-[11px]">
+                  <p className="text-[9px] text-muted-foreground tabular-nums sm:text-[11px]">
                     {dateCityLine}
                   </p>
                 )}
               </div>
 
               {muhuratDetails && (
-                <div className="mt-1 flex flex-col items-center gap-0.5 rounded-[10px] border border-muhurat-border/90 bg-muhurat/90 px-3 py-2">
-                  <span className="text-[9px] font-semibold tracking-wider text-muhurat-foreground uppercase">
+                <div className="mt-0.5 flex max-w-full flex-col items-center gap-0.5 rounded-[10px] border border-muhurat-border/90 bg-muhurat/90 px-2.5 py-1.5 sm:mt-1 sm:px-3 sm:py-2">
+                  <span className="text-[8px] font-semibold tracking-wider text-muhurat-foreground uppercase sm:text-[9px]">
                     {muhuratTitle}
                   </span>
-                  <span className="text-[10px] font-medium text-foreground tabular-nums sm:text-[11px]">
+                  <span className="text-[9px] font-medium text-foreground tabular-nums sm:text-[11px]">
                     {muhuratDetails}
                   </span>
                 </div>

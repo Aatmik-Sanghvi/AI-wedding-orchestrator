@@ -25,22 +25,15 @@ const WORKSPACE_NAV_ITEMS = [
   },
   {
     number: "03",
-    label: "Banquet & Menu",
-    href: "/workspace/menus",
-    ready: true,
-  },
-  {
-    number: "04",
     label: "Guest List & RSVPs",
     href: "/workspace/guests",
     ready: true,
   },
-  {
-    number: "05",
-    label: "Reminders & Settings",
-    href: "/workspace/reminders",
-    ready: true,
-  },
+];
+
+const UPCOMING_MODULES = [
+  "Banquet & Menu",
+  "WhatsApp Reminders",
 ];
 
 function SidebarContent({
@@ -50,6 +43,7 @@ function SidebarContent({
   onSignOut,
   weddingTitle,
   weddingSubtitle,
+  hideBrand = false,
 }: {
   onNavigate?: () => void;
   user: User | null;
@@ -57,6 +51,7 @@ function SidebarContent({
   onSignOut: () => void;
   weddingTitle: string;
   weddingSubtitle: string;
+  hideBrand?: boolean;
 }) {
   const pathname = usePathname();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -91,25 +86,27 @@ function SidebarContent({
   return (
     <div className="flex h-full flex-col justify-between px-4 py-7">
       <div className="flex flex-col gap-6">
-        <div className="px-2">
-          <Link
-            href="/"
-            onClick={onNavigate}
-            className="flex items-center gap-2.5 font-heading text-[24px] font-normal leading-tight text-primary"
-          >
-            <Image
-              src="/images/landing/brand-mark.svg"
-              alt="Vows & Hours mark"
-              width={24}
-              height={24}
-              className="size-6 shrink-0"
-            />
-            <span>vows &amp; hours</span>
-          </Link>
-          <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">
-            The Wedding Orchestrator
-          </p>
-        </div>
+        {!hideBrand && (
+          <div className="px-2">
+            <Link
+              href="/"
+              onClick={onNavigate}
+              className="flex items-center gap-2.5 font-heading text-[24px] font-normal leading-tight text-primary"
+            >
+              <Image
+                src="/images/landing/brand-mark.svg"
+                alt="Vows & Hours mark"
+                width={24}
+                height={24}
+                className="size-6 shrink-0"
+              />
+              <span>vows &amp; hours</span>
+            </Link>
+            <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">
+              The Wedding Orchestrator
+            </p>
+          </div>
+        )}
 
         <div className="rounded-[10px] bg-background p-4">
           <p className="text-[15px] font-semibold leading-snug text-foreground">
@@ -156,15 +153,29 @@ function SidebarContent({
                     {item.number}
                   </span>
                   <span className="truncate">{item.label}</span>
-                  {item.number === "05" && (
-                    <span className="ml-auto rounded-full bg-muhurat px-2 py-0.5 text-[10px] font-medium text-muhurat-foreground">
-                      Soon
-                    </span>
-                  )}
                 </Link>
               );
             })}
           </nav>
+
+          <div className="mt-4 border-t border-border/60 pt-4">
+            <p className="px-2 text-[11px] font-medium text-muted-foreground">
+              Coming Soon
+            </p>
+            <div className="mt-1.5 flex flex-col gap-1">
+              {UPCOMING_MODULES.map((label) => (
+                <div
+                  key={label}
+                  className="flex items-center justify-between gap-2 rounded-[8px] px-3 py-2 text-[12px] text-muted-foreground/80"
+                >
+                  <span className="truncate">{label}</span>
+                  <span className="shrink-0 rounded-full bg-muhurat px-2 py-0.5 text-[10px] font-medium text-muhurat-foreground">
+                    Soon
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -323,6 +334,7 @@ export function WorkspaceSidebar() {
       {mobileOpen && (
         <div className="border-b border-border bg-card lg:hidden">
           <SidebarContent
+            hideBrand
             onNavigate={() => setMobileOpen(false)}
             user={user}
             isSigningOut={isSigningOut}
