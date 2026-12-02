@@ -7,9 +7,9 @@ export interface SupabaseEnv {
  * Returns true when the public Supabase environment variables are present.
  */
 export function isSupabaseConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = process.env.NEXT_SUPABASE_URL;
   const anonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+    process.env.NEXT_SUPABASE_ANON_KEY ??
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !anonKey) return false;
@@ -22,17 +22,17 @@ export function isSupabaseConfigured(): boolean {
 
 /**
  * Reads and validates public Supabase environment variables.
- * Throws a clear error if NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY is missing.
+ * Throws a clear error if NEXT_SUPABASE_URL or NEXT_SUPABASE_ANON_KEY is missing.
  */
 export function getSupabaseEnv(): SupabaseEnv {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = process.env.NEXT_SUPABASE_URL;
   const anonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+    process.env.NEXT_SUPABASE_ANON_KEY ??
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !anonKey) {
     throw new Error(
-      "Missing Supabase environment variables. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local."
+      "Missing Supabase environment variables. Set NEXT_SUPABASE_URL and NEXT_SUPABASE_ANON_KEY in .env.local."
     );
   }
 
