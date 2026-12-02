@@ -52,14 +52,14 @@ export function Hero() {
             >
               Create Your Wedding Timeline →
             </Button>
-            <Button
+            {/* <Button
               variant="outline"
               render={<Link href="/workspace/ceremonies" />}
               nativeButton={false}
               className="h-auto w-full justify-center rounded-full border-border-strong bg-card px-6 py-3.5 text-[14px] font-semibold leading-none text-primary hover:bg-secondary/60 sm:w-auto"
             >
               Explore Live Prototype
-            </Button>
+            </Button> */}
           </div>
 
           <p className="text-[13px] font-medium leading-normal text-primary-muted">

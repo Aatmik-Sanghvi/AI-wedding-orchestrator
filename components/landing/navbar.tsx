@@ -13,7 +13,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 const NAV_LINKS = [
   { label: "Schedule & Muhurat", href: "#schedule" },
   { label: "AI Studio", href: "#studio" },
-  { label: "Veg Menus", href: "#menus" },
   { label: "Guest RSVPs", href: "#rsvps" },
   { label: "How It Works", href: "#how-it-works" },
 ];
@@ -222,7 +221,7 @@ export function Navbar() {
           <Button
             render={<Link href="/workspace/ceremonies" />}
             nativeButton={false}
-            className="h-auto rounded-full bg-primary px-3.5 py-2 text-[12px] font-semibold leading-none text-primary-foreground hover:bg-primary/90 sm:px-5 sm:py-2.5 sm:text-[13px]"
+            className="hidden h-auto rounded-full bg-primary px-5 py-2.5 text-[13px] font-semibold leading-none text-primary-foreground hover:bg-primary/90 sm:inline-flex"
           >
             {userInfo ? "Go to Workspace →" : "Start Free Timeline →"}
           </Button>
@@ -252,6 +251,13 @@ export function Navbar() {
               {item.label}
             </a>
           ))}
+          <Link
+            href="/workspace/ceremonies"
+            onClick={() => setMobileOpen(false)}
+            className="mt-1 inline-flex w-full items-center justify-center rounded-full bg-primary px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 sm:hidden"
+          >
+            {userInfo ? "Go to Workspace →" : "Start Free Timeline →"}
+          </Link>
           {userInfo ? (
             <div className="mt-1 flex items-center justify-between gap-3 border-t border-border pt-3 sm:hidden">
               <div className="flex min-w-0 items-center gap-2.5 px-1">

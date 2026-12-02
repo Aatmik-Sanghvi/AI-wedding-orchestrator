@@ -20,10 +20,11 @@ const TOP_MODULES = [
   {
     id: "menu-module",
     icon: "/images/landing/icon-menu.svg",
-    tag: "Veg budget filter",
+    tag: "Coming Soon",
+    comingSoon: true,
     title: "Banquet & Hotel Menu Explorer",
     description:
-      "Filter curated vegetarian & Jain menus by price/plate, parse uploaded venue PDF quotes with AI, and click Request Tasting.",
+      "Upcoming: Filter curated vegetarian & Jain menus by price/plate, parse uploaded venue PDF quotes with AI, and request tastings.",
   },
 ];
 
@@ -31,18 +32,20 @@ const BOTTOM_MODULES = [
   {
     id: "rsvps",
     icon: "/images/landing/icon-rsvp.svg",
-    tag: "Phase 1 + Phase 2",
-    title: "T-7 Days WhatsApp & SMS RSVPs",
+    tag: "WhatsApp + Personal Link",
+    comingSoon: false,
+    title: "Personal Link & WhatsApp RSVPs",
     description:
-      "Import your guest list via CSV and send a 1-week-prior Yes/No RSVP with full ceremony timings and a zero-login mobile link. Phase 2 adds per-ceremony RSVP bifurcation.",
+      "Import your guest list via CSV and share zero-login personal RSVP links directly on WhatsApp—scoped per side and per ceremony.",
   },
   {
     id: "reminders-module",
     icon: "/images/landing/icon-reminders.svg",
-    tag: "WhatsApp + SMS",
+    tag: "Coming Soon",
+    comingSoon: true,
     title: "Automated Ceremony Reminders",
     description:
-      "Never let guests miss a Baraat or Muhurat. Scheduled WhatsApp & SMS nudges with exact start times, auspicious windows, and venue pins.",
+      "Upcoming: Scheduled WhatsApp nudges ahead of every Baraat or Muhurat with exact start times, auspicious windows, and venue pins.",
   },
 ];
 
@@ -81,7 +84,13 @@ export function Capabilities() {
                     className="size-5"
                   />
                 </div>
-                <span className="inline-flex items-center justify-center rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium leading-none text-primary-muted">
+                <span
+                  className={`inline-flex items-center justify-center rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none ${
+                    "comingSoon" in mod && mod.comingSoon
+                      ? "border-muhurat-border bg-muhurat text-muhurat-foreground"
+                      : "border-border bg-background text-primary-muted"
+                  }`}
+                >
                   {mod.tag}
                 </span>
               </div>
@@ -112,7 +121,13 @@ export function Capabilities() {
                     className="size-5"
                   />
                 </div>
-                <span className="inline-flex items-center justify-center rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium leading-none text-primary-muted">
+                <span
+                  className={`inline-flex items-center justify-center rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none ${
+                    "comingSoon" in mod && mod.comingSoon
+                      ? "border-muhurat-border bg-muhurat text-muhurat-foreground"
+                      : "border-border bg-background text-primary-muted"
+                  }`}
+                >
                   {mod.tag}
                 </span>
               </div>

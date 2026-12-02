@@ -51,17 +51,22 @@ export function MenuWhatsappShowcase() {
     <section id="menus" className="w-full border-y border-border bg-card">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col items-start gap-12 px-6 py-14 md:px-12 lg:flex-row lg:px-20 lg:py-[72px]">
         <div className="flex w-full flex-1 flex-col items-start gap-4">
-          <span className="inline-flex items-center justify-center rounded-full border border-border bg-secondary px-3 py-1.5 text-[12px] font-medium leading-none text-primary">
-            Budget-filtered catering
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center justify-center rounded-full border border-border bg-secondary px-3 py-1.5 text-[12px] font-medium leading-none text-primary">
+              Budget-filtered catering
+            </span>
+            <span className="inline-flex items-center justify-center rounded-full border border-muhurat-border bg-muhurat px-3 py-1.5 text-[12px] font-medium leading-none text-muhurat-foreground">
+              Coming Soon
+            </span>
+          </div>
 
           <h2 className="font-heading text-[28px] font-semibold leading-tight text-foreground sm:text-[30px]">
             Compare Veg &amp; Jain Menus by Plate Budget
           </h2>
 
           <p className="text-[14px] font-normal leading-[1.5] text-muted-foreground">
-            Filter pre-seeded banquet &amp; hotel packages or upload a venue PDF
-            quote to compare exact dishes per plate.
+            Upcoming module: Filter curated banquet &amp; hotel packages or
+            upload a venue PDF quote to compare exact dishes per plate.
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5">

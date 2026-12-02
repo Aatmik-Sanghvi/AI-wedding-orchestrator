@@ -22,16 +22,16 @@ export function FinalCta() {
               nativeButton={false}
               className="h-auto w-full justify-center rounded-full bg-card px-6 py-3.5 text-[14px] font-semibold leading-none text-primary hover:bg-card/90 sm:w-auto"
             >
-              Launch Prototype Workspace →
+              Launch Workspace →
             </Button>
-            <Button
+            {/* <Button
               variant="outline"
               render={<Link href="#menus" />}
               nativeButton={false}
               className="h-auto w-full justify-center rounded-full border-secondary bg-primary px-6 py-3.5 text-[14px] font-semibold leading-none text-primary-foreground hover:bg-primary-muted sm:w-auto"
             >
               View Design Specs
-            </Button>
+            </Button> */}
           </div>
         </div>
       </div>
