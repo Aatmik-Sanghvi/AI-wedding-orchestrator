@@ -19,10 +19,25 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_TITLE =
+  "Vows & Hours — Indian Wedding Timeline, AI Studio & WhatsApp RSVPs";
+const SITE_DESCRIPTION =
+  "Plan Indian multi-day weddings in one calm workspace—ceremony & Muhurat schedule, AI hashtags & invite posters, and WhatsApp RSVPs & reminders.";
+
 export const metadata: Metadata = {
-  title: "Vows & Hours — AI Wedding Timeline Orchestrator",
-  description:
-    "Coordinating the entire Indian multi-day wedding planning journey—ceremonies, Muhurat schedule, AI creative studio, veg banquet menus, and WhatsApp RSVPs.",
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    siteName: "Vows & Hours",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
