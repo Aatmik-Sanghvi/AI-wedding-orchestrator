@@ -9,7 +9,7 @@ export async function GET() {
         configured: false,
         connected: false,
         message:
-          "Supabase environment variables are not configured yet. Add NEXT_SUPABASE_URL and NEXT_SUPABASE_ANON_KEY to .env.local.",
+          "Supabase environment variables are not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local.",
       },
       { status: 503 }
     );
