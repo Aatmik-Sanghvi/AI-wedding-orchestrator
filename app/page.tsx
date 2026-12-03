@@ -3,9 +3,9 @@ import { FinalCta } from "@/components/landing/final-cta";
 import { Footer } from "@/components/landing/footer";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
-import { MenuWhatsappShowcase } from "@/components/landing/menu-whatsapp-showcase";
 import { MetricsStrip } from "@/components/landing/metrics-strip";
 import { Navbar } from "@/components/landing/navbar";
+import { WhatsappShowcase } from "@/components/landing/whatsapp-showcase";
 
 export default function Home() {
   return (
@@ -15,7 +15,7 @@ export default function Home() {
         <Hero />
         <MetricsStrip />
         <Capabilities />
-        <MenuWhatsappShowcase />
+        <WhatsappShowcase />
         <HowItWorks />
         <FinalCta />
       </main>

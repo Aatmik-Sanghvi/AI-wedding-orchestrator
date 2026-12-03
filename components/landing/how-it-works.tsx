@@ -7,9 +7,9 @@ const STEPS = [
   },
   {
     number: "02",
-    title: "Create Poster & Shortlist Menus",
+    title: "Create Hashtag & Invite Poster",
     description:
-      "Generate your #hashtag + invite poster with AI, share to WhatsApp, and filter vegetarian menus by plate budget.",
+      "Generate your #hashtag and custom invite poster with AI, then share directly to WhatsApp & Instagram.",
   },
   {
     number: "03",

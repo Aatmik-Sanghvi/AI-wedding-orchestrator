@@ -4,8 +4,8 @@ const METRICS = [
     label: "Anchored around your exact Muhurat window",
   },
   {
-    value: "100% Veg & Jain",
-    label: "Banquet & hotel plate menus filtered by budget",
+    value: "AI Studio",
+    label: "Custom wedding hashtags & WhatsApp-ready invite posters",
   },
   {
     value: "T-7 Days RSVP",

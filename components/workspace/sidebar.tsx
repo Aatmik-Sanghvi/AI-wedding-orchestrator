@@ -32,7 +32,6 @@ const WORKSPACE_NAV_ITEMS = [
 ];
 
 const UPCOMING_MODULES = [
-  "Banquet & Menu",
   "WhatsApp Reminders",
 ];
 

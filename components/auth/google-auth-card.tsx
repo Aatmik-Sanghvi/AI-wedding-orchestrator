@@ -122,7 +122,8 @@ export function GoogleAuthCard() {
 
         <p className="mt-2.5 text-[14px] leading-relaxed text-muted-foreground">
           Log in or create your account in one step with Google. Your
-          ceremonies, Muhurat schedule, menus, and guest RSVPs stay in sync.
+          ceremonies, Muhurat schedule, creative studio, and guest RSVPs stay in
+          sync.
         </p>
       </div>
 

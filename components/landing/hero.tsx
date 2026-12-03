@@ -39,9 +39,8 @@ export function Hero() {
           </h1>
 
           <p className="text-[17px] font-normal leading-[1.55] text-muted-foreground">
-            From AI hashtags and invite posters to budget-filtered vegetarian
-            banquet menus, T-7 day WhatsApp RSVPs, and Muhurat-anchored guest
-            reminders—all in one calm workspace.
+            From AI hashtags and invite posters to T-7 day WhatsApp RSVPs and
+            Muhurat-anchored guest reminders—all in one calm workspace.
           </p>
 
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
@@ -63,7 +62,7 @@ export function Hero() {
           </div>
 
           <p className="text-[13px] font-medium leading-normal text-primary-muted">
-            ✓ Pure Veg &amp; Jain Menu Explorer &nbsp;&nbsp;•&nbsp;&nbsp; ✓
+            ✓ Ceremony &amp; Muhurat Timeline &nbsp;&nbsp;•&nbsp;&nbsp; ✓
             WhatsApp &amp; SMS Ready &nbsp;&nbsp;•&nbsp;&nbsp; ✓ Zero App
             Download for Guests
           </p>
